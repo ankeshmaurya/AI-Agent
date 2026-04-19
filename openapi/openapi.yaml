@@ -1,0 +1,1239 @@
+openapi: 3.1.0
+info:
+  title: Multi-Agent AI Support System API
+  version: 1.0.0
+  summary: Production-grade API for ticket orchestration with LangGraph, tools, RAG, and memory.
+  description: |
+    API contract for a multi-agent AI support system.
+
+    Agent workflow:
+    1. Classifier
+    2. Risk
+    3. Resolver
+    4. QA
+
+    Notes:
+    - `trace_id` is emitted on all stateful operations for observability.
+    - `idempotency_key` is required for side-effecting internal tool requests.
+servers:
+  - url: https://api.support-ai.example.com
+    description: Production
+  - url: https://staging-api.support-ai.example.com
+    description: Staging
+
+tags:
+  - name: Auth
+  - name: Tickets
+  - name: Workflows
+  - name: RAG
+  - name: Memory
+  - name: Metrics
+  - name: InternalTools
+
+security:
+  - bearerAuth: []
+
+paths:
+  /v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Operator login
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokens'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      operationId: refreshToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokens'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout and invalidate refresh token
+      operationId: logout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '204':
+          description: Logged out
+
+  /v1/tickets:
+    post:
+      tags: [Tickets]
+      summary: Create ticket and start workflow
+      operationId: createTicket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketRequest'
+      responses:
+        '201':
+          description: Ticket created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateTicketResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    get:
+      tags: [Tickets]
+      summary: List tickets with filters
+      operationId: listTickets
+      parameters:
+        - $ref: '#/components/parameters/StatusFilter'
+        - $ref: '#/components/parameters/PriorityFilter'
+        - $ref: '#/components/parameters/RiskFlagFilter'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Ticket list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketListResponse'
+
+  /v1/tickets/{ticket_id}:
+    get:
+      tags: [Tickets]
+      summary: Get ticket details
+      operationId: getTicket
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      responses:
+        '200':
+          description: Ticket
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketDetailsResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/tickets/{ticket_id}/retry:
+    post:
+      tags: [Tickets]
+      summary: Retry failed workflow path
+      operationId: retryTicket
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetryRequest'
+      responses:
+        '202':
+          description: Retry accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionAccepted'
+        '409':
+          description: Ticket not in retryable state
+
+  /v1/tickets/{ticket_id}/escalate:
+    post:
+      tags: [Tickets]
+      summary: Force human escalation
+      operationId: escalateTicket
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EscalateRequest'
+      responses:
+        '202':
+          description: Escalation accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionAccepted'
+
+  /v1/tickets/{ticket_id}/events:
+    get:
+      tags: [Workflows]
+      summary: Get workflow event timeline for a ticket
+      operationId: listTicketEvents
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+        - $ref: '#/components/parameters/EventCursor'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Timeline events
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketEventListResponse'
+
+  /v1/workflows/{ticket_id}/state:
+    get:
+      tags: [Workflows]
+      summary: Get current LangGraph state
+      operationId: getWorkflowState
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      responses:
+        '200':
+          description: Current graph state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GraphState'
+
+  /v1/workflows/{ticket_id}/resume:
+    post:
+      tags: [Workflows]
+      summary: Resume paused workflow (post-approval)
+      operationId: resumeWorkflow
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResumeRequest'
+      responses:
+        '202':
+          description: Resume accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionAccepted'
+
+  /v1/rag/index:
+    post:
+      tags: [RAG]
+      summary: Index knowledge base documents into vector store
+      operationId: indexKbDocuments
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RagIndexRequest'
+      responses:
+        '202':
+          description: Indexing accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RagIndexResponse'
+
+  /v1/rag/query:
+    post:
+      tags: [RAG]
+      summary: Query retriever for operator debugging
+      operationId: ragQuery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RagQueryRequest'
+      responses:
+        '200':
+          description: Retrieval results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RagQueryResponse'
+
+  /v1/memory/customer/{customer_id}:
+    get:
+      tags: [Memory]
+      summary: Get cross-ticket memory summary for customer
+      operationId: getCustomerMemory
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      responses:
+        '200':
+          description: Memory summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerMemory'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /v1/memory/customer/{customer_id}/upsert:
+    post:
+      tags: [Memory]
+      summary: Upsert customer memory facts
+      operationId: upsertCustomerMemory
+      parameters:
+        - $ref: '#/components/parameters/CustomerId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryUpsertRequest'
+      responses:
+        '200':
+          description: Memory updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerMemory'
+
+  /v1/metrics/health:
+    get:
+      tags: [Metrics]
+      summary: Liveness and readiness health
+      operationId: health
+      security: []
+      responses:
+        '200':
+          description: Service healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+
+  /v1/metrics/summary:
+    get:
+      tags: [Metrics]
+      summary: KPI summary
+      operationId: metricsSummary
+      responses:
+        '200':
+          description: Aggregated metrics
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricsSummary'
+
+  /internal/tools/orders/query:
+    post:
+      tags: [InternalTools]
+      summary: Internal orders lookup tool endpoint
+      operationId: internalOrdersQuery
+      security:
+        - serviceToken: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrdersQueryRequest'
+      responses:
+        '200':
+          description: Order details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrdersQueryResponse'
+
+  /internal/tools/refunds/create:
+    post:
+      tags: [InternalTools]
+      summary: Internal refund creation tool endpoint
+      operationId: internalRefundCreate
+      security:
+        - serviceToken: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundCreateRequest'
+      responses:
+        '200':
+          description: Refund created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundCreateResponse'
+        '409':
+          description: Duplicate idempotency key or non-refundable state
+
+  /internal/tools/kb/search:
+    post:
+      tags: [InternalTools]
+      summary: Internal KB semantic search tool endpoint
+      operationId: internalKbSearch
+      security:
+        - serviceToken: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KbSearchRequest'
+      responses:
+        '200':
+          description: KB results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KbSearchResponse'
+
+  /ws:
+    get:
+      tags: [Workflows]
+      summary: WebSocket endpoint for real-time workflow events
+      description: |
+        Upgrade this connection to WebSocket and subscribe with:
+        - `room:ticket:{ticket_id}`
+        - `room:dashboard:live`
+      security:
+        - bearerAuth: []
+      responses:
+        '101':
+          description: Switching Protocols
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    serviceToken:
+      type: apiKey
+      in: header
+      name: X-Service-Token
+
+  parameters:
+    TicketId:
+      in: path
+      name: ticket_id
+      required: true
+      schema:
+        type: string
+        pattern: '^tkt_[a-zA-Z0-9]+$'
+    CustomerId:
+      in: path
+      name: customer_id
+      required: true
+      schema:
+        type: string
+    StatusFilter:
+      in: query
+      name: status
+      required: false
+      schema:
+        $ref: '#/components/schemas/TicketStatus'
+    PriorityFilter:
+      in: query
+      name: priority
+      required: false
+      schema:
+        $ref: '#/components/schemas/TicketPriority'
+    RiskFlagFilter:
+      in: query
+      name: risk_flag
+      required: false
+      schema:
+        type: boolean
+    Page:
+      in: query
+      name: page
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      in: query
+      name: page_size
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 20
+    EventCursor:
+      in: query
+      name: cursor
+      schema:
+        type: string
+    IdempotencyKey:
+      in: header
+      name: Idempotency-Key
+      required: true
+      schema:
+        type: string
+        minLength: 8
+
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Unauthorized:
+      description: Authentication failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    TicketStatus:
+      type: string
+      enum: [new, in_progress, resolved, escalated, failed]
+
+    TicketPriority:
+      type: string
+      enum: [low, medium, high, urgent]
+
+    Channel:
+      type: string
+      enum: [email, chat, voice, web]
+
+    Intent:
+      type: string
+      enum: [order_status, refund, return, technical_issue, unknown]
+
+    QaDecision:
+      type: string
+      enum: [approve, revise, escalate]
+
+    TerminalState:
+      type: string
+      enum: [resolved, escalated, failed]
+
+    RoleMessage:
+      type: object
+      required: [role, content]
+      properties:
+        role:
+          type: string
+          enum: [system, user, assistant, tool]
+        content:
+          type: string
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    RefreshRequest:
+      type: object
+      required: [refresh_token]
+      properties:
+        refresh_token:
+          type: string
+
+    AuthTokens:
+      type: object
+      required: [access_token, refresh_token, expires_in]
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        expires_in:
+          type: integer
+          description: Seconds until access token expiry
+
+    CreateTicketRequest:
+      type: object
+      required: [customer_id, channel, subject, message]
+      properties:
+        customer_id:
+          type: string
+        channel:
+          $ref: '#/components/schemas/Channel'
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+        message:
+          type: string
+          minLength: 1
+        metadata:
+          type: object
+          additionalProperties: true
+
+    CreateTicketResponse:
+      type: object
+      required: [ticket_id, status, created_at, trace_id]
+      properties:
+        ticket_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/TicketStatus'
+        created_at:
+          type: string
+          format: date-time
+        trace_id:
+          type: string
+
+    RetryRequest:
+      type: object
+      properties:
+        from_node:
+          type: string
+          description: Optional node name to retry from
+
+    EscalateRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+
+    ResumeRequest:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
+
+    ActionAccepted:
+      type: object
+      required: [ticket_id, status, trace_id]
+      properties:
+        ticket_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/TicketStatus'
+        trace_id:
+          type: string
+
+    TicketSummary:
+      type: object
+      required: [ticket_id, customer_id, status, priority, created_at]
+      properties:
+        ticket_id:
+          type: string
+        customer_id:
+          type: string
+        status:
+          $ref: '#/components/schemas/TicketStatus'
+        priority:
+          $ref: '#/components/schemas/TicketPriority'
+        risk_flag:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    TicketListResponse:
+      type: object
+      required: [items, page, page_size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketSummary'
+        page:
+          type: integer
+        page_size:
+          type: integer
+        total:
+          type: integer
+
+    TicketDetailsResponse:
+      type: object
+      required: [ticket, graph_state]
+      properties:
+        ticket:
+          $ref: '#/components/schemas/TicketSummary'
+        graph_state:
+          $ref: '#/components/schemas/GraphState'
+
+    TicketEvent:
+      type: object
+      required: [event_id, ticket_id, timestamp, node_name, status, trace_id]
+      properties:
+        event_id:
+          type: string
+        ticket_id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        node_name:
+          type: string
+        status:
+          type: string
+        latency_ms:
+          type: integer
+          minimum: 0
+        trace_id:
+          type: string
+        preview:
+          type: string
+
+    TicketEventListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketEvent'
+        next_cursor:
+          type: string
+
+    RagIndexRequest:
+      type: object
+      required: [documents]
+      properties:
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/KbDocument'
+
+    KbDocument:
+      type: object
+      required: [doc_id, title, text]
+      properties:
+        doc_id:
+          type: string
+        title:
+          type: string
+        text:
+          type: string
+        source_url:
+          type: string
+          format: uri
+        tags:
+          type: array
+          items:
+            type: string
+
+    RagIndexResponse:
+      type: object
+      required: [accepted, total_docs]
+      properties:
+        accepted:
+          type: boolean
+        total_docs:
+          type: integer
+
+    RagQueryRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 5
+
+    RagDocumentHit:
+      type: object
+      required: [doc_id, chunk_id, score, excerpt]
+      properties:
+        doc_id:
+          type: string
+        chunk_id:
+          type: string
+        score:
+          type: number
+        excerpt:
+          type: string
+        source_url:
+          type: string
+          format: uri
+
+    RagQueryResponse:
+      type: object
+      required: [query, hits]
+      properties:
+        query:
+          type: string
+        hits:
+          type: array
+          items:
+            $ref: '#/components/schemas/RagDocumentHit'
+
+    MemoryUpsertRequest:
+      type: object
+      required: [facts]
+      properties:
+        facts:
+          type: array
+          items:
+            type: string
+        unresolved_patterns:
+          type: array
+          items:
+            type: string
+
+    CustomerMemory:
+      type: object
+      required: [customer_id, customer_summary, prior_resolutions, last_updated_at]
+      properties:
+        customer_id:
+          type: string
+        customer_summary:
+          type: string
+        prior_resolutions:
+          type: array
+          items:
+            type: string
+        known_preferences:
+          type: array
+          items:
+            type: string
+        unresolved_patterns:
+          type: array
+          items:
+            type: string
+        last_updated_at:
+          type: string
+          format: date-time
+
+    HealthResponse:
+      type: object
+      required: [status, services]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, down]
+        services:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [ok, degraded, down]
+
+    MetricsSummary:
+      type: object
+      required: [window_minutes, tickets_total, p95_resolution_ms]
+      properties:
+        window_minutes:
+          type: integer
+        tickets_total:
+          type: integer
+        p95_resolution_ms:
+          type: integer
+        escalation_rate:
+          type: number
+        tool_failure_rate:
+          type: number
+        qa_rejection_rate:
+          type: number
+
+    OrdersQueryRequest:
+      type: object
+      required: [customer_id]
+      properties:
+        customer_id:
+          type: string
+        order_id:
+          type: string
+
+    OrdersQueryResponse:
+      type: object
+      required: [orders]
+      properties:
+        orders:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+
+    RefundCreateRequest:
+      type: object
+      required: [customer_id, order_id, amount, currency, reason]
+      properties:
+        customer_id:
+          type: string
+        order_id:
+          type: string
+        amount:
+          type: number
+          minimum: 0
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+        reason:
+          type: string
+          maxLength: 500
+
+    RefundCreateResponse:
+      type: object
+      required: [refund_id, status]
+      properties:
+        refund_id:
+          type: string
+        status:
+          type: string
+          enum: [created, pending, rejected]
+
+    KbSearchRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+        top_k:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 5
+
+    KbSearchResponse:
+      type: object
+      required: [hits]
+      properties:
+        hits:
+          type: array
+          items:
+            $ref: '#/components/schemas/RagDocumentHit'
+
+    GraphState:
+      type: object
+      required:
+        - ticket
+        - context
+        - classifier
+        - risk
+        - resolver
+        - qa
+        - tool_calls
+        - rag
+        - memory
+        - outputs
+        - control
+        - audit
+      properties:
+        ticket:
+          $ref: '#/components/schemas/StateTicket'
+        context:
+          $ref: '#/components/schemas/StateContext'
+        classifier:
+          $ref: '#/components/schemas/StateClassifier'
+        risk:
+          $ref: '#/components/schemas/StateRisk'
+        resolver:
+          $ref: '#/components/schemas/StateResolver'
+        qa:
+          $ref: '#/components/schemas/StateQA'
+        tool_calls:
+          $ref: '#/components/schemas/StateToolCalls'
+        rag:
+          $ref: '#/components/schemas/StateRag'
+        memory:
+          $ref: '#/components/schemas/StateMemory'
+        outputs:
+          $ref: '#/components/schemas/StateOutputs'
+        control:
+          $ref: '#/components/schemas/StateControl'
+        audit:
+          $ref: '#/components/schemas/StateAudit'
+
+    StateTicket:
+      type: object
+      required: [ticket_id, customer_id, channel, message, created_at, priority]
+      properties:
+        ticket_id:
+          type: string
+        customer_id:
+          type: string
+        channel:
+          $ref: '#/components/schemas/Channel'
+        message:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        priority:
+          $ref: '#/components/schemas/TicketPriority'
+
+    StateContext:
+      type: object
+      required: [conversation_history, attachments, locale]
+      properties:
+        conversation_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoleMessage'
+        attachments:
+          type: array
+          items:
+            type: string
+        locale:
+          type: string
+
+    StateClassifier:
+      type: object
+      required: [intent, confidence, required_tools, routing_label]
+      properties:
+        intent:
+          $ref: '#/components/schemas/Intent'
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        required_tools:
+          type: array
+          items:
+            type: string
+        routing_label:
+          type: string
+
+    StateRisk:
+      type: object
+      required: [risk_score, policy_flags, requires_human_approval, allow_side_effects, reason]
+      properties:
+        risk_score:
+          type: number
+          minimum: 0
+          maximum: 1
+        policy_flags:
+          type: array
+          items:
+            type: string
+        requires_human_approval:
+          type: boolean
+        allow_side_effects:
+          type: boolean
+        reason:
+          type: string
+
+    StateResolver:
+      type: object
+      required: [plan, draft_response, resolver_confidence]
+      properties:
+        plan:
+          type: string
+        draft_response:
+          type: string
+        selected_tool:
+          type: string
+          nullable: true
+        tool_input:
+          type: object
+          additionalProperties: true
+        resolver_confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+
+    StateQA:
+      type: object
+      required: [grounded, policy_compliant, tone_ok, completeness_score, qa_decision, feedback]
+      properties:
+        grounded:
+          type: boolean
+        policy_compliant:
+          type: boolean
+        tone_ok:
+          type: boolean
+        completeness_score:
+          type: number
+          minimum: 0
+          maximum: 1
+        qa_decision:
+          $ref: '#/components/schemas/QaDecision'
+        feedback:
+          type: string
+
+    StateToolCall:
+      type: object
+      required: [call_id, tool_name, request, status, started_at, idempotency_key]
+      properties:
+        call_id:
+          type: string
+        tool_name:
+          type: string
+        request:
+          type: object
+          additionalProperties: true
+        response:
+          type: object
+          additionalProperties: true
+        status:
+          type: string
+          enum: [started, completed, failed]
+        started_at:
+          type: string
+          format: date-time
+        ended_at:
+          type: string
+          format: date-time
+        idempotency_key:
+          type: string
+
+    StateToolCalls:
+      type: object
+      required: [calls]
+      properties:
+        calls:
+          type: array
+          items:
+            $ref: '#/components/schemas/StateToolCall'
+
+    StateRag:
+      type: object
+      required: [query, retrieved_docs, citations, retrieval_latency_ms, top_k]
+      properties:
+        query:
+          type: string
+        retrieved_docs:
+          type: array
+          items:
+            type: string
+        citations:
+          type: array
+          items:
+            type: string
+        retrieval_latency_ms:
+          type: integer
+          minimum: 0
+        top_k:
+          type: integer
+          minimum: 1
+
+    StateMemory:
+      type: object
+      required: [customer_summary, prior_resolutions, known_preferences, unresolved_patterns, last_updated_at]
+      properties:
+        customer_summary:
+          type: string
+        prior_resolutions:
+          type: array
+          items:
+            type: string
+        known_preferences:
+          type: array
+          items:
+            type: string
+        unresolved_patterns:
+          type: array
+          items:
+            type: string
+        last_updated_at:
+          type: string
+          format: date-time
+
+    StateOutputs:
+      type: object
+      required: [final_response]
+      properties:
+        final_response:
+          type: string
+        internal_notes:
+          type: string
+        escalation_payload:
+          type: object
+          additionalProperties: true
+        response_channel_payload:
+          type: object
+          additionalProperties: true
+
+    StateControl:
+      type: object
+      required: [current_node, retries_used, max_retries, paused_for_approval]
+      properties:
+        current_node:
+          type: string
+        next_node:
+          type: string
+        retries_used:
+          type: integer
+          minimum: 0
+        max_retries:
+          type: integer
+          minimum: 0
+        paused_for_approval:
+          type: boolean
+        terminal_state:
+          $ref: '#/components/schemas/TerminalState'
+
+    StateAudit:
+      type: object
+      required: [trace_id, model_versions, prompt_versions, redaction_applied]
+      properties:
+        trace_id:
+          type: string
+        span_ids:
+          type: array
+          items:
+            type: string
+        model_versions:
+          type: object
+          additionalProperties:
+            type: string
+        prompt_versions:
+          type: object
+          additionalProperties:
+            type: string
+        redaction_applied:
+          type: boolean
+
+    ErrorResponse:
+      type: object
+      required: [error, message, trace_id]
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+        trace_id:
+          type: string

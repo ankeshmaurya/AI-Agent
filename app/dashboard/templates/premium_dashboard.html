@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Support System - Premium Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0f172a;
+            --bg-darker: #051e3e;
+            --bg-card: #1e293b;
+            --bg-hover: #334155;
+            --accent-primary: #3b82f6;
+            --accent-secondary: #8b5cf6;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --info: #06b6d4;
+            --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-darker) 100%);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        header {
+            margin-bottom: 32px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 24px;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 32px;
+            align-items: center;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .grid-main {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .metric-box {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--accent-primary);
+        }
+
+        .metric-box.success {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: rgba(16, 185, 129, 0.2);
+        }
+
+        .metric-box.success .metric-value {
+            color: var(--success);
+        }
+
+        .metric-box.warning {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: rgba(245, 158, 11, 0.2);
+        }
+
+        .metric-box.warning .metric-value {
+            color: var(--warning);
+        }
+
+        .metric-box.error {
+            background: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .metric-box.error .metric-value {
+            color: var(--error);
+        }
+
+        .input-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            background: var(--bg-darker);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            background: var(--bg-darker);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        button {
+            width: 100%;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: white;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .right-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-processing {
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--accent-primary);
+        }
+
+        .status-resolved {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .status-escalated {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--error);
+        }
+
+        .ticket-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .ticket-item {
+            background: var(--bg-darker);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .ticket-item:hover {
+            background: var(--bg-hover);
+            border-color: var(--accent-primary);
+        }
+
+        .ticket-id {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .ticket-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logs-container {
+            background: var(--bg-darker);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: "Monaco", "Menlo", "Ubuntu Mono", monospace;
+            font-size: 12px;
+            max-height: 500px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .log-entry {
+            line-height: 1.6;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(59, 130, 246, 0.1);
+            margin-bottom: 4px;
+        }
+
+        .log-entry:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .log-timestamp {
+            color: var(--text-muted);
+            margin-right: 8px;
+        }
+
+        .log-level-info {
+            color: var(--accent-primary);
+        }
+
+        .log-level-success {
+            color: var(--success);
+        }
+
+        .log-level-warning {
+            color: var(--warning);
+        }
+
+        .log-level-error {
+            color: var(--error);
+        }
+
+        .log-thinking {
+            color: var(--accent-secondary);
+            font-style: italic;
+        }
+
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 24px;
+        }
+
+        .performance-chart {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .chart-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chart-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            min-width: 80px;
+        }
+
+        .chart-bar-bg {
+            flex: 1;
+            height: 20px;
+            background: var(--bg-darker);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .chart-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+            font-size: 11px;
+            color: white;
+            font-weight: 600;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: var(--bg-darker);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            font-size: 12px;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.disconnected {
+            background: var(--error);
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-darker);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+
+        @media (max-width: 1200px) {
+            .grid-main {
+                grid-template-columns: 1fr;
+            }
+
+            .header-stats {
+                gap: 16px;
+            }
+
+            .stat-value {
+                font-size: 18px;
+            }
+
+            .metrics-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 16px;
+            }
+
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .header-stats {
+                width: 100%;
+                flex-wrap: wrap;
+            }
+
+            .metrics-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .bottom-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-content">
+                <div class="logo">⚡ AI Support System</div>
+                <div class="header-stats">
+                    <div class="stat-item">
+                        <span class="stat-label">Active Tickets</span>
+                        <span class="stat-value" id="activeTickets">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Resolution Rate</span>
+                        <span class="stat-value" id="resolutionRate">0%</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Avg Response</span>
+                        <span class="stat-value" id="avgResponse">0s</span>
+                    </div>
+                    <div class="connection-status">
+                        <div class="status-indicator" id="connectionStatus"></div>
+                        <span id="connectionText">Connecting...</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="grid-main">
+            <div>
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">New Ticket</span>
+                    </div>
+                    <div class="input-group">
+                        <label>Customer ID</label>
+                        <input id="customerId" value="cust_001" placeholder="Enter customer ID">
+                    </div>
+                    <div class="input-group">
+                        <label>Channel</label>
+                        <select id="channel">
+                            <option value="chat">Chat</option>
+                            <option value="email">Email</option>
+                            <option value="phone">Phone</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Priority</label>
+                        <select id="priority">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Message</label>
+                        <textarea id="message" placeholder="Enter support request...">I was charged twice. Please refund one charge.</textarea>
+                    </div>
+                    <button id="runBtn">▶ Run Workflow</button>
+                </div>
+
+                <div class="card" style="margin-top: 24px;">
+                    <div class="card-header">
+                        <span class="card-title">Agent Thinking</span>
+                    </div>
+                    <div class="logs-container" id="logContainer">
+                        <div class="log-entry">
+                            <span class="log-timestamp">[Ready]</span>
+                            <span class="log-level-info">Waiting for workflow to start...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Metrics</span>
+                    </div>
+                    <div class="metrics-grid">
+                        <div class="metric-box success">
+                            <span class="metric-label">Resolved</span>
+                            <span class="metric-value" id="metricResolved">0</span>
+                        </div>
+                        <div class="metric-box warning">
+                            <span class="metric-label">Processing</span>
+                            <span class="metric-value" id="metricProcessing">0</span>
+                        </div>
+                        <div class="metric-box error">
+                            <span class="metric-label">Failed</span>
+                            <span class="metric-value" id="metricFailed">0</span>
+                        </div>
+                        <div class="metric-box">
+                            <span class="metric-label">Total</span>
+                            <span class="metric-value" id="metricTotal">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Recent Tickets</span>
+                    </div>
+                    <div class="ticket-list" id="ticketList">
+                        <div style="text-align: center; color: var(--text-muted); padding: 20px;">
+                            No tickets yet
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">Performance</span>
+                    </div>
+                    <div class="performance-chart">
+                        <div class="chart-bar">
+                            <span class="chart-label">Avg Time</span>
+                            <div class="chart-bar-bg">
+                                <div class="chart-bar-fill" style="width: 0%;">0s</div>
+                            </div>
+                        </div>
+                        <div class="chart-bar">
+                            <span class="chart-label">Success</span>
+                            <div class="chart-bar-bg">
+                                <div class="chart-bar-fill" style="width: 0%;">0%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script>
+        const socket = io();
+        const logContainer = document.getElementById('logContainer');
+        const runBtn = document.getElementById('runBtn');
+        const ticketList = document.getElementById('ticketList');
+        const connectionStatus = document.getElementById('connectionStatus');
+        const connectionText = document.getElementById('connectionText');
+
+        let metrics = {
+            total: 0,
+            resolved: 0,
+            processing: 0,
+            failed: 0,
+            avgResponseTime: 0
+        };
+
+        let tickets = [];
+        let currentTicket = null;
+
+        function log(level, message) {
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            
+            const levelClass = `log-level-${level}`;
+            entry.innerHTML = `<span class="log-timestamp">[${timestamp}]</span><span class="${levelClass}">${escapeHtml(message)}</span>`;
+            
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function updateMetrics() {
+            document.getElementById('metricTotal').textContent = metrics.total;
+            document.getElementById('metricResolved').textContent = metrics.resolved;
+            document.getElementById('metricProcessing').textContent = metrics.processing;
+            document.getElementById('metricFailed').textContent = metrics.failed;
+
+            const resolutionRate = metrics.total > 0 ? Math.round((metrics.resolved / metrics.total) * 100) : 0;
+            document.getElementById('resolutionRate').textContent = resolutionRate + '%';
+            document.getElementById('avgResponse').textContent = Math.round(metrics.avgResponseTime) + 's';
+            document.getElementById('activeTickets').textContent = metrics.processing;
+        }
+
+        function updateTicketList() {
+            if (tickets.length === 0) {
+                ticketList.innerHTML = '<div style="text-align: center; color: var(--text-muted); padding: 20px;">No tickets yet</div>';
+                return;
+            }
+
+            ticketList.innerHTML = tickets.slice(-5).reverse().map(t => `
+                <div class="ticket-item">
+                    <div class="ticket-id">${t.ticket_id}</div>
+                    <div class="ticket-status">
+                        <span style="font-size: 11px; color: var(--text-muted);">${t.customer_id}</span>
+                        <span class="status-badge status-${t.status}">${t.status}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addTicket(ticket) {
+            const exists = tickets.find(t => t.ticket_id === ticket.ticket_id);
+            if (!exists) {
+                tickets.push(ticket);
+            } else {
+                const idx = tickets.findIndex(t => t.ticket_id === ticket.ticket_id);
+                tickets[idx] = { ...tickets[idx], ...ticket };
+            }
+            updateTicketList();
+        }
+
+        socket.on('connect', () => {
+            connectionStatus.classList.remove('disconnected');
+            connectionText.textContent = 'Connected';
+            socket.emit('subscribe_dashboard', {});
+            log('success', 'WebSocket connected to dashboard');
+            
+            // Fetch initial metrics
+            fetch('/v1/metrics')
+                .then(r => r.json())
+                .then(data => {
+                    metrics = { ...metrics, ...data };
+                    updateMetrics();
+                });
+        });
+
+        socket.on('disconnect', () => {
+            connectionStatus.classList.add('disconnected');
+            connectionText.textContent = 'Disconnected';
+            log('error', 'WebSocket disconnected');
+        });
+
+        socket.on('workflow.started', (evt) => {
+            currentTicket = evt.ticket_id;
+            addTicket({ ticket_id: evt.ticket_id, customer_id: evt.customer_id || 'N/A', status: 'processing' });
+            metrics.processing++;
+            updateMetrics();
+            log('info', `Workflow started: ${evt.ticket_id}`);
+        });
+
+        socket.on('workflow.node_update', (evt) => {
+            log('info', `Node: ${evt.node}${evt.terminal_state ? ` → ${evt.terminal_state}` : ''}`);
+        });
+
+        socket.on('workflow.planner_started', (evt) => {
+            log('thinking', `🧠 Planner thinking... (confidence: ${(evt.confidence * 100).toFixed(0)}%)`);
+        });
+
+        socket.on('workflow.planner_completed', (evt) => {
+            log('success', `✓ Planner decided: ${evt.tool_name || 'escalate'}`);
+        });
+
+        socket.on('workflow.completed', (evt) => {
+            addTicket({ ticket_id: evt.ticket_id, status: evt.terminal_state || 'resolved' });
+            if (evt.terminal_state === 'resolved') {
+                metrics.resolved++;
+            } else if (evt.terminal_state === 'escalated') {
+                metrics.failed++;
+            }
+            metrics.processing = Math.max(0, metrics.processing - 1);
+            metrics.total++;
+            updateMetrics();
+            log('success', `✓ Workflow completed: ${evt.terminal_state}`);
+        });
+
+        runBtn.addEventListener('click', async () => {
+            logContainer.innerHTML = '';
+            log('info', 'Submitting workflow...');
+            
+            const body = {
+                customer_id: document.getElementById('customerId').value,
+                channel: document.getElementById('channel').value,
+                priority: document.getElementById('priority').value,
+                message: document.getElementById('message').value,
+            };
+
+            runBtn.disabled = true;
+            runBtn.textContent = '⏳ Running...';
+
+            try {
+                const res = await fetch('/v1/workflows/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+
+                const contentType = res.headers.get('content-type') || '';
+                if (!contentType.includes('application/json')) {
+                    const text = await res.text();
+                    throw new Error(`Server error ${res.status}: ${text.slice(0, 120)}`);
+                }
+
+                const payload = await res.json();
+                if (res.ok && payload.ticket_id) {
+                    socket.emit('subscribe_ticket', { ticket_id: payload.ticket_id });
+                    log('success', `Response received: ${payload.ticket_id}`);
+                } else {
+                    log('error', `Error: ${payload.error || 'Unknown error'}`);
+                }
+            } catch (err) {
+                log('error', `Network error: ${err.message}`);
+            } finally {
+                runBtn.disabled = false;
+                runBtn.textContent = '▶ Run Workflow';
+            }
+        });
+
+        // Periodic metrics refresh
+        setInterval(async () => {
+            try {
+                const res = await fetch('/v1/metrics');
+                const data = await res.json();
+                metrics = { ...metrics, ...data };
+                updateMetrics();
+            } catch (err) {
+                console.error('Failed to fetch metrics:', err);
+            }
+        }, 5000);
+    </script>
+</body>
+</html>

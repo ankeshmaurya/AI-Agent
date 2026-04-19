@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Support Agent Live Dashboard</title>
+    <style>
+      :root {
+        --bg: #f4f7fb;
+        --card: #ffffff;
+        --ink: #1f2937;
+        --muted: #5b6473;
+        --accent: #0f766e;
+        --border: #d6deea;
+      }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        color: var(--ink);
+        background: radial-gradient(circle at top right, #d8eef6 0%, var(--bg) 40%);
+      }
+      .wrap {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 16px;
+        box-shadow: 0 10px 20px rgba(15, 23, 42, 0.06);
+      }
+      h1 {
+        margin: 0 0 10px;
+        font-size: 1.4rem;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 14px;
+      }
+      label {
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+      input,
+      textarea,
+      button {
+        width: 100%;
+        box-sizing: border-box;
+        margin-top: 6px;
+        margin-bottom: 10px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        padding: 10px;
+        font-size: 0.95rem;
+      }
+      button {
+        background: var(--accent);
+        color: white;
+        border: none;
+        cursor: pointer;
+      }
+      #events {
+        max-height: 480px;
+        overflow: auto;
+        font-family: Consolas, monospace;
+        font-size: 0.85rem;
+        white-space: pre-wrap;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Support Agent Live Dashboard</h1>
+      <p class="muted">Run workflow and watch node transitions in real time.</p>
+      <div class="grid">
+        <div class="card">
+          <label>Customer ID</label>
+          <input id="customerId" value="cust_001" />
+
+          <label>Channel</label>
+          <input id="channel" value="chat" />
+
+          <label>Priority</label>
+          <input id="priority" value="medium" />
+
+          <label>Message</label>
+          <textarea id="message" rows="5">I was charged twice. Please refund one charge.</textarea>
+
+          <button id="runBtn">Run Workflow</button>
+        </div>
+
+        <div class="card">
+          <div id="events">Waiting for events...\n</div>
+        </div>
+      </div>
+    </div>
+
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script>
+      const eventsEl = document.getElementById("events");
+      const runBtn = document.getElementById("runBtn");
+      const socket = io();
+
+      function append(line) {
+        eventsEl.textContent += line + "\n";
+        eventsEl.scrollTop = eventsEl.scrollHeight;
+      }
+
+      socket.on("connect", () => {
+        socket.emit("subscribe_dashboard", {});
+        append("socket connected");
+      });
+
+      socket.on("workflow.started", (evt) => append("workflow.started " + JSON.stringify(evt)));
+      socket.on("workflow.node_update", (evt) => append("workflow.node_update " + JSON.stringify(evt)));
+      socket.on("workflow.completed", (evt) => append("workflow.completed " + JSON.stringify(evt)));
+      socket.on("dashboard.ticket_finished", (evt) => append("dashboard.ticket_finished " + JSON.stringify(evt)));
+
+      runBtn.addEventListener("click", async () => {
+        eventsEl.textContent = "";
+        const body = {
+          customer_id: document.getElementById("customerId").value,
+          channel: document.getElementById("channel").value,
+          priority: document.getElementById("priority").value,
+          message: document.getElementById("message").value,
+        };
+
+        const res = await fetch("/v1/workflows/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+
+        const payload = await res.json();
+        if (payload.ticket_id) {
+          socket.emit("subscribe_ticket", { ticket_id: payload.ticket_id });
+        }
+        append("api.response " + JSON.stringify(payload));
+      });
+    </script>
+  </body>
+</html>

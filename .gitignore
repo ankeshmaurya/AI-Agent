@@ -1,0 +1,201 @@
+# ============================================================================
+# Git Ignore Configuration for AI Support System
+# ============================================================================
+# This file prevents committing sensitive data and unnecessary files to GitHub
+
+# ============================================================================
+# ENVIRONMENT & SECRETS (DO NOT COMMIT)
+# ============================================================================
+.env                          # Local environment variables with API keys
+.env.local                    # Local overrides
+.env.*.local                  # Environment-specific local files
+.env.prod                     # Production credentials
+.secrets/                     # Any secrets directory
+
+# ============================================================================
+# PYTHON VIRTUAL ENVIRONMENTS & PACKAGES
+# ============================================================================
+.venv/                        # Python virtual environment
+venv/                         # Alternative virtual environment
+env/                          # Alternative virtual environment
+ENV/                          # Alternative virtual environment
+.Python/                      # Python installation cache
+*.egg-info/                   # Package metadata
+dist/                         # Distribution packages
+build/                        # Build artifacts
+*.egg                         # Egg package files
+*.whl                         # Wheel package files
+__pycache__/                  # Python cache
+*.pyc                         # Python compiled files
+*.pyo                         # Python compiled files
+*.pyd                         # Python compiled files
+.tox/                         # Tox test results
+
+# ============================================================================
+# TESTING & COVERAGE
+# ============================================================================
+.pytest_cache/                # Pytest cache
+.coverage                     # Coverage reports
+htmlcov/                      # HTML coverage reports
+*.cover                       # Coverage files
+.hypothesis/                  # Hypothesis testing framework cache
+.junit/                       # JUnit test results
+
+# ============================================================================
+# IDE & EDITOR
+# ============================================================================
+.vscode/                      # VS Code settings (optional, can commit if team-wide)
+.idea/                        # JetBrains IDEs
+*.swp                         # Vim swap files
+*.swo                         # Vim swap files
+*~                            # Backup files
+.DS_Store                     # macOS files
+Thumbs.db                     # Windows thumbnail cache
+*.sublime-workspace           # Sublime Text
+.project                      # Eclipse
+.pydevproject                 # PyDev
+.settings/                    # Eclipse settings
+*.sublime-project             # Sublime Project
+.vscode/*
+!.vscode/settings.json        # Optional: share VS Code settings
+
+# ============================================================================
+# LOG FILES & TEMPORARY DATA
+# ============================================================================
+*.log                         # Log files
+logs/                         # Log directory
+log/                          # Log directory
+data/ticket_memory.jsonl      # Generated memory files (if regenerated often)
+*.tmp                         # Temporary files
+tmp/                          # Temporary directory
+temp/                         # Temporary directory
+
+# ============================================================================
+# OS-SPECIFIC FILES
+# ============================================================================
+.DS_Store                     # macOS
+.DS_Store?                    # macOS
+._*                           # macOS resource fork
+.Spotlight-V100               # macOS
+.Trashes                      # macOS
+ehthumbs.db                   # Windows
+Thumbs.db                     # Windows
+desktop.ini                   # Windows
+
+# ============================================================================
+# DATABASE & CACHE
+# ============================================================================
+*.db                          # SQLite databases
+*.sqlite                      # SQLite databases
+*.sqlite3                     # SQLite databases
+.cache/                       # Cache directory
+cache/                        # Cache directory
+
+# ============================================================================
+# NODE & NPM (if used for frontend)
+# ============================================================================
+node_modules/                 # npm dependencies
+npm-debug.log                 # npm debug log
+yarn-error.log                # Yarn error log
+package-lock.json             # npm lock file (optional)
+
+# ============================================================================
+# DOCKER
+# ============================================================================
+.dockerignore                 # Docker ignore file
+docker-compose.override.yml   # Override compose file
+.docker/                      # Docker directory
+
+# ============================================================================
+# IDE GENERATED FILES
+# ============================================================================
+.ipynb_checkpoints/           # Jupyter notebook checkpoints
+*.ipynb_checkpoints           # Jupyter checkpoints
+.mypy_cache/                  # MyPy cache
+.dmypy.json                   # MyPy daemon config
+dmypy.json                    # MyPy daemon config
+.pyre/                        # Pyre type checker cache
+
+# ============================================================================
+# BACKUP & ARCHIVE FILES
+# ============================================================================
+*.bak                         # Backup files
+*.backup                      # Backup files
+*.old                         # Old files
+*.orig                        # Original files
+*.rej                         # Rejected patches
+*.zip                         # Zip archives
+*.tar.gz                      # Compressed archives
+*.rar                         # RAR archives
+
+# ============================================================================
+# BUILD & DIST ARTIFACTS
+# ============================================================================
+/build/                       # Build directory
+/dist/                        # Distribution directory
+*.egg-info/                   # Egg info directory
+.eggs/                        # Eggs directory
+
+# ============================================================================
+# OPTIONAL: Specific to this project
+# ============================================================================
+# Uncomment if you want to ignore test outputs
+# test_results.json
+# /test_output/
+
+# OS generated files
+.AppleDouble
+.LSOverride
+
+# ============================================================================
+# GIT-SPECIFIC
+# ============================================================================
+.git/                         # Git repository (in case of nested repos)
+.gitattributes                # May want to commit this
+
+# ============================================================================
+# SENSITIVE PATTERNS (catch-all)
+# ============================================================================
+**/secrets/**                 # Secrets in any subdirectory
+**/.env                       # .env files anywhere
+**/*.pem                      # Private keys
+**/*.key                      # Private keys
+**/*secret*                   # Any file with 'secret' in name
+**/*password*                 # Any file with 'password' in name
+**/*token*                    # Any file with 'token' in name
+**/*credential*               # Any file with 'credential' in name
+**/*api?key*                  # Any file with 'apikey' or 'api_key' in name
+
+# ============================================================================
+# WHAT TO COMMIT (use ! to un-ignore)
+# ============================================================================
+# Explicitly allow these important files:
+!requirements.txt             # Python dependencies
+!.env.example                 # Example environment config
+!.gitignore                   # This file
+!README.md                    # Project readme
+!setup.py                     # Setup configuration (if using)
+!pyproject.toml               # Project configuration (if using)
+!pytest.ini                   # Pytest configuration (if using)
+!docker-compose.yml           # Docker compose file (if not override)
+!Dockerfile                   # Docker file
+!LICENSE                      # License file
+!.github/                     # GitHub specific files (workflows, issue templates)
+
+# ============================================================================
+# NOTES
+# ============================================================================
+# 1. CRITICAL: .env is NEVER committed (contains API keys)
+#    Use .env.example as a template for team members
+#
+# 2. Keep this .gitignore file itself committed (.gitignore is whitelisted)
+#
+# 3. For local overrides, create .gitignore.local and add to your .git/info/exclude
+#
+# 4. If someone accidentally commits sensitive data:
+#    git rm --cached .env
+#    git commit --amend
+#    (or use git-filter-branch for history cleaning)
+#
+# 5. Test your .gitignore:
+#    git check-ignore -v <filename>
